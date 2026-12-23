@@ -15,7 +15,6 @@ public class ApiController {
     private final WorkerRepo workers;
     private final ShopRepo shop;
 
-    private static final String API_KEY = "YOUR_API_KEY";
     private List<Map<String, String>> cachedRates = null;
     private LocalDate cachedDate = null;
 
@@ -65,25 +64,42 @@ public class ApiController {
             return cachedRates;
         }
         try {
-            if (API_KEY.equals("YOUR_API_KEY")) throw new Exception("no key");
-            String url = "https://api.data.gov.in/resource/9ef84268-d588-465a-a307-a864a43d0070"
-                + "?api-key=" + API_KEY
-                + "&format=json&limit=20"
-                + "&filters%5Bstate%5D=Tamil%20Nadu";
             HttpClient client = HttpClient.newHttpClient();
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url)).build();
-            String json = client.send(req, HttpResponse.BodyHandlers.ofString()).body();
+            HttpRequest req = HttpRequest.newBuilder(
+                URI.create("https://farmer.in/api/open/prices.json")).build();
+            String json = client.send(req,
+                HttpResponse.BodyHandlers.ofString()).body();
 
             Pattern p = Pattern.compile(
-                "\"commodity\":\"([^\"]+)\".*?\"market\":\"([^\"]+)\".*?\"modal_price\":\"?([0-9.]+)");
+                "\"name\"\\s*:\\s*\"([^\"]+)\"[^}]*?\"price\"\\s*:\\s*([0-9.]+)"
+                + "[^}]*?\"change\"\\s*:\\s*(-?[0-9.]+)"
+                + "[^}]*?\"trend\"\\s*:\\s*\"(\\w+)\"");
             Matcher m = p.matcher(json);
+
+            String[] wanted = {"Paddy","Rice","Groundnut","Onion","Tomato",
+                               "Chilli","Banana","Coconut","Turmeric","Maize",
+                               "Cotton","Sugarcane"};
             List<Map<String, String>> list = new ArrayList<>();
+            List<Map<String, String>> all = new ArrayList<>();
+
             while (m.find()) {
-                list.add(Map.of(
-                    "name", m.group(1) + " - " + m.group(2),
-                    "price", "Rs." + m.group(3)
-                ));
+                String name = m.group(1);
+                int price = (int) Double.parseDouble(m.group(2));
+                int change = (int) Double.parseDouble(m.group(3));
+                String arrow = change > 0 ? " 📈 +" + change
+                             : change < 0 ? " 📉 " + change : "";
+                Map<String, String> row = Map.of(
+                    "name", name,
+                    "price", "Rs." + price + arrow);
+                all.add(row);
+                for (String w : wanted) {
+                    if (name.toLowerCase().contains(w.toLowerCase())) {
+                        list.add(row);
+                        break;
+                    }
+                }
             }
+            if (list.isEmpty()) list = all.subList(0, Math.min(10, all.size()));
             if (list.isEmpty()) throw new Exception("empty");
             cachedRates = list;
             cachedDate = LocalDate.now();
@@ -92,9 +108,7 @@ public class ApiController {
             return List.of(
                 Map.of("name", "Nel (Paddy)", "price", "Rs.2,203"),
                 Map.of("name", "Verkadalai", "price", "Rs.6,377"),
-                Map.of("name", "Milagai", "price", "Rs.8,500"),
-                Map.of("name", "Vengayam", "price", "Rs.1,800"),
-                Map.of("name", "Thakkali", "price", "Rs.1,200")
+                Map.of("name", "Vengayam", "price", "Rs.1,800")
             );
         }
     }
