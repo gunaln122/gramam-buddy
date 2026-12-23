@@ -18,14 +18,15 @@ small{color:#888}
 .alert{background:#ffebee;border:2px solid #c62828;color:#c62828;border-radius:15px;padding:15px;margin:12px 0;font-weight:bold;display:none}
 .big{font-size:32px;font-weight:bold;color:#2e7d32}
 .news a{color:#333;font-weight:normal}
-.voiceBtn{width:100%;font-size:20px;padding:15px;background:#1565c0}
+.voiceBtn{width:100%;font-size:20px;padding:15px;background:#1565c0;margin-top:8px}
 </style>
 </head>
 <body>
 <h1>🌾 Gramam Buddy</h1>
 <p style="text-align:center" id="today"></p>
 <button class="voiceBtn" onclick="speakTamil()">🔊 Tamil la Sollu</button>
-<button class="voiceBtn" style="background:#c62828;margin-top:8px" onclick="speechSynthesis.cancel()">⏹️ Niruthu</button>
+<button class="voiceBtn" style="background:#6a1b9a" onclick="speakNews()">📰 News Sollu</button>
+<button class="voiceBtn" style="background:#c62828" onclick="speechSynthesis.cancel()">⏹️ Niruthu</button>
 <div class="alert" id="rainAlert"></div>
 <div class="card"><h2>🌦️ Weather</h2><div id="weather">Loading...</div></div>
 <div class="card"><h2>😷 Air Quality (Kaathu)</h2><div id="aqi">Loading...</div></div>
@@ -58,30 +59,83 @@ small{color:#888}
 <script>
 document.getElementById('today').innerText='Innaiku: '+new Date().toLocaleDateString('en-IN');
 let speakData={temp:'',weather:'',gold:'',rate:'',aqi:''};
-function speakTamil(){
-speechSynthesis.cancel();
-let text='வணக்கம். இன்றைய விவரங்கள். '
-+(speakData.temp?'இப்போது வெப்பநிலை '+speakData.temp+' டிகிரி. '+speakData.weather+'. ':'')
-+(speakData.aqi?'காற்றின் தரம் '+speakData.aqi+'. ':'')
-+(speakData.gold?'ஒரு கிராம் தங்கம் '+speakData.gold+' ரூபாய். ':'')
-+(speakData.rate?'சந்தை விலை. '+speakData.rate:'');
+let newsTitles=[];
+
+// Number -> Tamil vaarthai
+function tamilNum(n){
+n=Math.round(n);
+let ones=['','ஒன்று','இரண்டு','மூன்று','நான்கு','ஐந்து','ஆறு','ஏழு','எட்டு','ஒன்பது'];
+let tens=['','பத்து','இருபது','முப்பது','நாற்பது','ஐம்பது','அறுபது','எழுபது','எண்பது','தொண்ணூறு'];
+let tensJoin=['','பதின்','இருபத்தி','முப்பத்தி','நாற்பத்தி','ஐம்பத்தி','அறுபத்தி','எழுபத்தி','எண்பத்தி','தொண்ணூற்றி'];
+function under100(x){
+if(x<10)return ones[x];
+let t=Math.floor(x/10),o=x%10;
+return o==0?tens[t]:tensJoin[t]+ones[o];
+}
+function under1000(x){
+let h=Math.floor(x/100),r=x%100;
+let hw=['','நூறு','இருநூறு','முந்நூறு','நானூறு','ஐந்நூறு','அறுநூறு','எழுநூறு','எண்ணூறு','தொள்ளாயிரம்'];
+let hj=['','நூற்றி','இருநூற்றி','முந்நூற்றி','நானூற்றி','ஐந்நூற்றி','அறுநூற்றி','எழுநூற்றி','எண்ணூற்றி','தொள்ளாயிரத்தி'];
+if(h==0)return under100(r);
+return r==0?hw[h]:hj[h]+' '+under100(r);
+}
+if(n==0)return'பூஜ்ஜியம்';
+let parts=[];
+let lakh=Math.floor(n/100000);n%=100000;
+let thou=Math.floor(n/1000);n%=1000;
+if(lakh)parts.push((lakh==1?'ஒரு':under100(lakh))+' லட்சம்');
+if(thou)parts.push((thou==1?'ஆயிரம்':under100(thou).replace(/ு$/,'ு')+' ஆயிரம்'));
+if(n)parts.push(under1000(n));
+return parts.join(' ');
+}
+function bestTamilVoice(){
+let voices=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('ta'));
+if(!voices.length)return null;
+return voices.find(v=>/valluvar|ravi|male/i.test(v.name))
+||voices.find(v=>/google/i.test(v.name))
+||voices[0];
+}
+function speakLine(text){
 let u=new SpeechSynthesisUtterance(text);
-u.lang='ta-IN';u.rate=0.9;u.pitch=0.7;
-let voices=speechSynthesis.getVoices();
-let male=voices.find(v=>v.lang.startsWith('ta')&&/male|ravi|valluvar|kumar/i.test(v.name));
-let tamil=voices.find(v=>v.lang.startsWith('ta'));
-if(male){u.voice=male;u.pitch=1;}else if(tamil){u.voice=tamil;}
+u.lang='ta-IN';u.rate=0.85;u.pitch=0.9;
+let v=bestTamilVoice();
+if(v)u.voice=v;
 speechSynthesis.speak(u);
 }
+function speakTamil(){
+speechSynthesis.cancel();
+speakLine('வணக்கம். இன்றைய விவரங்கள்.');
+if(speakData.temp)speakLine('இப்போது வெப்பநிலை '+tamilNum(speakData.temp)+' டிகிரி. '+speakData.weather+'.');
+if(speakData.aqi)speakLine('காற்றின் தரம் '+tamilNum(speakData.aqi.num)+'. '+speakData.aqi.label+'.');
+if(speakData.gold)speakLine('ஒரு கிராம் தங்கம் '+tamilNum(speakData.gold)+' ரூபாய்.');
+if(speakData.rate){
+speakLine('இன்றைய சந்தை விலை.');
+speakData.rate.forEach(r=>speakLine(r.name+' குவிண்டால் '+tamilNum(r.price)+' ரூபாய்.'));
+}
+}
+function speakNews(){
+speechSynthesis.cancel();
+if(!newsTitles.length){speakLine('செய்தி இன்னும் வரவில்லை. கொஞ்சம் காத்திருங்கள்.');return;}
+speakLine('இன்றைய முக்கிய செய்திகள்.');
+let nums=['முதல் செய்தி','இரண்டாவது செய்தி','மூன்றாவது செய்தி','நான்காவது செய்தி','ஐந்தாவது செய்தி'];
+newsTitles.forEach((t,i)=>{
+let clean=t.replace(/[0-9]+/g,m=>tamilNum(parseInt(m))+' ')
+.replace(/[|:\-–—"'“”‘’()\[\]]/g,' ')
+.replace(/\s+/g,' ').trim();
+speakLine(nums[i]+'. '+clean+'.');
+});
+}
+speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
 speechSynthesis.getVoices();
+
 function weatherText(code){
-if(code==0)return'☀️ Veyil';
-if(code<=3)return'⛅ Megam';
-if(code<=48)return'🌫️ Pani';
-if(code<=67)return'🌧️ Mazhai';
-if(code<=77)return'❄️ Kulir';
-if(code<=82)return'🌦️ Siral Mazhai';
-return'⛈️ Idi Mazhai';
+if(code==0)return['☀️ Veyil','வெயில் அடிக்கிறது'];
+if(code<=3)return['⛅ Megam','மேகமூட்டமாக இருக்கிறது'];
+if(code<=48)return['🌫️ Pani','பனி மூட்டமாக இருக்கிறது'];
+if(code<=67)return['🌧️ Mazhai','மழை பெய்கிறது'];
+if(code<=77)return['❄️ Kulir','குளிராக இருக்கிறது'];
+if(code<=82)return['🌦️ Siral Mazhai','சிறு மழை பெய்கிறது'];
+return['⛈️ Idi Mazhai','இடியுடன் மழை பெய்கிறது'];
 }
 async function loadWeather(lat,lon){
 try{
@@ -89,13 +143,13 @@ let url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon
 let d=await(await fetch(url)).json();
 let c=d.current;
 speakData.temp=Math.round(c.temperature_2m);
-speakData.weather=weatherText(c.weather_code).replace(/[^a-zA-Z ]/g,'');
+speakData.weather=weatherText(c.weather_code)[1];
 let days=['Naalaiku','Marunaal','Adutha Naal'];
-let html='<div class="big">'+weatherText(c.weather_code)+' '+Math.round(c.temperature_2m)+'°C</div>'
+let html='<div class="big">'+weatherText(c.weather_code)[0]+' '+Math.round(c.temperature_2m)+'°C</div>'
 +'<div class="row"><span>💧 Eeram</span><b>'+c.relative_humidity_2m+'%</b></div>'
 +'<div class="row"><span>💨 Kaathu</span><b>'+Math.round(c.wind_speed_10m)+' km/h</b></div>';
 for(let i=1;i<4;i++){
-html+='<div class="row"><span>'+days[i-1]+' '+weatherText(d.daily.weather_code[i])+'</span><b>'+Math.round(d.daily.temperature_2m_min[i])+'° - '+Math.round(d.daily.temperature_2m_max[i])+'°C, 🌧️ '+d.daily.precipitation_probability_max[i]+'%</b></div>';
+html+='<div class="row"><span>'+days[i-1]+' '+weatherText(d.daily.weather_code[i])[0]+'</span><b>'+Math.round(d.daily.temperature_2m_min[i])+'° - '+Math.round(d.daily.temperature_2m_max[i])+'°C, 🌧️ '+d.daily.precipitation_probability_max[i]+'%</b></div>';
 }
 document.getElementById('weather').innerHTML=html;
 let nowHour=new Date().getHours(),maxProb=0,totalRain=0;
@@ -115,13 +169,13 @@ async function loadAqi(lat,lon){
 try{
 let url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+lat+'&longitude='+lon+'&current=us_aqi,pm2_5,pm10&timezone=Asia%2FKolkata';
 let d=await(await fetch(url)).json();
-let aqi=Math.round(d.current.us_aqi),label,emoji;
-if(aqi<=50){label='Nalla kaathu';emoji='🟢';}
-else if(aqi<=100){label='Parava illa';emoji='🟡';}
-else if(aqi<=150){label='Konjam mosam';emoji='🟠';}
-else if(aqi<=200){label='Mosam, mask podunga';emoji='🔴';}
-else{label='Romba mosam, veliya pogadhinga';emoji='🟣';}
-speakData.aqi=aqi+', '+label;
+let aqi=Math.round(d.current.us_aqi),label,emoji,taLabel;
+if(aqi<=50){label='Nalla kaathu';emoji='🟢';taLabel='காற்று நன்றாக இருக்கிறது';}
+else if(aqi<=100){label='Parava illa';emoji='🟡';taLabel='காற்று பரவாயில்லை';}
+else if(aqi<=150){label='Konjam mosam';emoji='🟠';taLabel='காற்று கொஞ்சம் மோசமாக இருக்கிறது';}
+else if(aqi<=200){label='Mosam, mask podunga';emoji='🔴';taLabel='காற்று மோசமாக இருக்கிறது, முகக்கவசம் போடுங்கள்';}
+else{label='Romba mosam';emoji='🟣';taLabel='காற்று மிகவும் மோசமாக இருக்கிறது';}
+speakData.aqi={num:aqi,label:taLabel};
 document.getElementById('aqi').innerHTML='<div class="big">'+emoji+' AQI '+aqi+'</div>'
 +'<div class="row"><span>Nilamai</span><b>'+label+'</b></div>'
 +'<div class="row"><span>PM2.5 (chinna thosi)</span><b>'+Math.round(d.current.pm2_5)+'</b></div>'
@@ -173,6 +227,7 @@ try{
 let url='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss);
 let d=await(await fetch(url)).json();
 if(d.status!=='ok'||!d.items.length)throw new Error('fail');
+newsTitles=d.items.slice(0,5).map(x=>x.title);
 document.getElementById('news').innerHTML=d.items.slice(0,5).map(x=>`<div class="row"><a href="${x.link}" target="_blank">📰 ${x.title}</a></div>`).join('');
 }catch(e){
 try{
@@ -181,8 +236,9 @@ let text=await(await fetch(proxy)).text();
 let xml=new DOMParser().parseFromString(text,'text/xml');
 let items=xml.querySelectorAll('item');
 if(!items.length)throw new Error('fail');
-let html='';
+newsTitles=[];let html='';
 for(let i=0;i<Math.min(5,items.length);i++){
+newsTitles.push(items[i].querySelector('title').textContent);
 html+='<div class="row"><a target="_blank" href="'+items[i].querySelector('link').textContent+'">📰 '+items[i].querySelector('title').textContent+'</a></div>';
 }
 document.getElementById('news').innerHTML=html;
@@ -192,6 +248,7 @@ document.getElementById('news').innerHTML='<a target="_blank" href="https://www.
 }
 }
 loadNews();
+let tamilNames={'Onion':'வெங்காயம்','Onion Seed':'வெங்காய விதை','Tomato':'தக்காளி','Potato':'உருளைக்கிழங்கு','Coconut':'தேங்காய்','Groundnut':'நிலக்கடலை','Banana':'வாழைப்பழம்','Turmeric':'மஞ்சள்','Chilli':'மிளகாய்','Rice (Paddy)':'அரிசி','Sugarcane':'கரும்பு','Maize':'மக்காச்சோளம்','Cotton':'பருத்தி','Brinjal':'கத்திரிக்காய்','Cabbage':'முட்டைக்கோஸ்','Cauliflower':'காலிஃபிளவர்','Drumstick':'முருங்கைக்காய்','Lemon':'எலுமிச்சை','Mango':'மாம்பழம்','Papaya':'பப்பாளி'};
 async function load(){
 let n=await(await fetch('/api/notices')).json();
 document.getElementById('notices').innerHTML=n.map(x=>`<div class="row"><span>${x.text}</span><button class="del" onclick="delNotice(${x.id})">✕</button></div>`).join('');
@@ -199,7 +256,7 @@ let b=await(await fetch('/api/buses')).json();
 document.getElementById('buses').innerHTML=b.map(t=>`<div class="row"><span>🚌 ${t}</span></div>`).join('');
 let r=await(await fetch('/api/rates')).json();
 document.getElementById('rates').innerHTML=r.map(x=>`<div class="row"><span>${x.name}</span><b>${x.price}</b></div>`).join('');
-speakData.rate=r.slice(0,3).map(x=>x.name+' '+x.price.replace(/[^0-9]/g,'')+' ரூபாய்').join('. ');
+speakData.rate=r.slice(0,3).map(x=>({name:tamilNames[x.name]||x.name,price:parseInt(x.price.replace(/[^0-9]/g,''))||0}));
 let w=await(await fetch('/api/workers')).json();
 document.getElementById('workers').innerHTML=w.map(x=>`<div class="row"><span>${x.name}<br><small>${x.work}</small></span><a href="tel:${x.phone}">📞 ${x.phone}</a></div>`).join('');
 let s=await(await fetch('/api/shop')).json();
