@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gramam Buddy</title>
+<style>
+body{font-family:sans-serif;background:#f1f8e9;margin:0;padding:15px}
+h1{text-align:center;color:#2e7d32}
+.card{background:white;border-radius:15px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #0002}
+.card h2{margin-top:0;color:#2e7d32}
+button{background:#2e7d32;color:white;border:0;padding:10px 15px;border-radius:10px;font-size:16px}
+input{padding:10px;border-radius:10px;border:1px solid #ccc;width:95%;margin:5px 0;font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee}
+a{color:#1565c0;text-decoration:none;font-weight:bold}
+.del{background:#c62828;padding:5px 10px;font-size:14px}
+small{color:#888}
+</style>
+</head>
+<body>
+<h1>🌾 Gramam Buddy</h1>
+<p style="text-align:center" id="today"></p>
+
+<div class="card">
+<h2>📢 Oor Arivippu</h2>
+<div id="notices">Loading...</div>
+<input id="newNotice" placeholder="Pudhu arivippu ezhudhu...">
+<button onclick="addNotice()">➕ Podu</button>
+</div>
+
+<div class="card">
+<h2>🚌 Bus Timing</h2>
+<div id="buses">Loading...</div>
+</div>
+
+<div class="card">
+<h2>🌾 Market Rate (Quintal)</h2>
+<div id="rates">Loading...</div>
+</div>
+
+<div class="card">
+<h2>🛠️ Velai Aatkal</h2>
+<div id="workers">Loading...</div>
+<input id="wName" placeholder="Peru (eg: Murugan)">
+<input id="wWork" placeholder="Velai (eg: Plumber)">
+<input id="wPhone" placeholder="Phone number">
+<button onclick="addWorker()">➕ Serthu</button>
+</div>
+
+<div class="card">
+<h2>🛒 Kadai Vilai</h2>
+<div id="shop">Loading...</div>
+<p><small>Vilai maatha item mela click pannu</small></p>
+</div>
+
+<script>
+document.getElementById('today').innerText =
+  'Innaiku: ' + new Date().toLocaleDateString('en-IN');
+
+async function load(){
+  let n = await (await fetch('/api/notices')).json();
+  document.getElementById('notices').innerHTML =
+    n.map(x=>`<div class="row"><span>${x.text}</span>
+    <button class="del" onclick="delNotice(${x.id})">✕</button></div>`).join('');
+
+  let b = await (await fetch('/api/buses')).json();
+  document.getElementById('buses').innerHTML =
+    b.map(t=>`<div class="row"><span>🚌 ${t}</span></div>`).join('');
+
+  let r = await (await fetch('/api/rates')).json();
+  document.getElementById('rates').innerHTML =
+    r.map(x=>`<div class="row"><span>${x.name}</span><b>${x.price}</b></div>`).join('');
+
+  let w = await (await fetch('/api/workers')).json();
+  document.getElementById('workers').innerHTML =
+    w.map(x=>`<div class="row"><span>${x.name}<br><small>${x.work}</small></span>
+    <a href="tel:${x.phone}">📞 ${x.phone}</a></div>`).join('');
+
+  let s = await (await fetch('/api/shop')).json();
+  document.getElementById('shop').innerHTML =
+    s.map(x=>`<div class="row" onclick="editPrice(${x.id},'${x.name}')">
+    <span>${x.name}<br><small>Updated: ${x.updatedDate || 'innaiku'}</small></span>
+    <b>Rs.${x.price}</b></div>`).join('');
+}
+async function addNotice(){
+  let text = document.getElementById('newNotice').value;
+  if(!text) return;
+  await fetch('/api/notices',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({text})});
+  document.getElementById('newNotice').value='';
+  load();
+}
+async function delNotice(id){
+  await fetch('/api/notices/'+id,{method:'DELETE'}); load();
+}
+async function addWorker(){
+  let body={name:wName.value,work:wWork.value,phone:wPhone.value};
+  await fetch('/api/workers',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)});
+  wName.value=wWork.value=wPhone.value=''; load();
+}
+async function editPrice(id,name){
+  let price = prompt(name+' pudhu vilai?');
+  if(!price) return;
+  await fetch('/api/shop/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({price:parseInt(price)})});
+  load();
+}
+load();
+</script>
+</body>
+</html>
