@@ -3,284 +3,293 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gramam Buddy</title>
+<title>Gramam Buddy - Kalanivasal</title>
 <style>
 body{font-family:sans-serif;background:#f1f8e9;margin:0;padding:15px}
-h1{text-align:center;color:#2e7d32}
-.card{background:white;border-radius:15px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #0002}
+h1{text-align:center;color:#2e7d32;margin-bottom:2px}
+.sub{text-align:center;color:#555;margin-top:0}
+.card{background:#fff;border-radius:15px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #0002}
 .card h2{margin-top:0;color:#2e7d32}
-button{background:#2e7d32;color:white;border:0;padding:10px 15px;border-radius:10px;font-size:16px}
-input{padding:10px;border-radius:10px;border:1px solid #ccc;width:95%;margin:5px 0;font-size:16px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee}
+button{background:#2e7d32;color:#fff;border:0;padding:10px 15px;border-radius:10px;font-size:16px}
+input,select{padding:10px;border-radius:10px;border:1px solid #ccc;width:95%;margin:5px 0;font-size:16px;background:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eee}
 a{color:#1565c0;text-decoration:none;font-weight:bold}
 .del{background:#c62828;padding:5px 10px;font-size:14px}
 small{color:#888}
 .alert{background:#ffebee;border:2px solid #c62828;color:#c62828;border-radius:15px;padding:15px;margin:12px 0;font-weight:bold;display:none}
-.big{font-size:32px;font-weight:bold;color:#2e7d32}
-.news a{color:#333;font-weight:normal}
+.big{font-size:30px;font-weight:bold;color:#2e7d32}
 .voiceBtn{width:100%;font-size:20px;padding:15px;background:#1565c0;margin-top:8px}
+.btnRow{display:flex;gap:8px}.btnRow button{flex:1}
+.adminOnly{display:none!important}
+body.admin .adminOnly{display:block!important}
+.call{background:#c62828;color:#fff;padding:8px 12px;border-radius:10px}
 </style>
 </head>
 <body>
 <h1>🌾 Gramam Buddy</h1>
+<p class="sub">Kalanivasal, Peravurani, Thanjavur - 614804</p>
 <p style="text-align:center" id="today"></p>
+
+<div class="card"><h2>🎙️ Tamil Voice</h2>
+<select id="voiceSelect" onchange="saveVoice()"></select>
+<div class="btnRow">
+<button onclick="testVoice()">🔊 Voice Test</button>
+<button style="background:#ef6c00" onclick="togglePause()" id="pauseBtn">⏸️ Pause</button>
+</div></div>
+
 <button class="voiceBtn" onclick="speakTamil()">🔊 Tamil la Sollu</button>
 <button class="voiceBtn" style="background:#6a1b9a" onclick="speakNews()">📰 News Sollu</button>
-<button class="voiceBtn" style="background:#c62828" onclick="speechSynthesis.cancel()">⏹️ Niruthu</button>
-<div class="alert" id="rainAlert"></div>
-<div class="card"><h2>🌦️ Weather</h2><div id="weather">Loading...</div></div>
-<div class="card"><h2>😷 Air Quality (Kaathu)</h2><div id="aqi">Loading...</div></div>
-<div class="card"><h2>🪙 Gold / Silver Rate</h2><div id="gold">Loading...</div></div>
-<div class="card"><h2>💱 Dollar Rate</h2><div id="dollar">Loading...</div></div>
-<div class="card">
-<h2>💰 EMI Calculator</h2>
-<input id="loanAmt" type="number" placeholder="Loan amount (eg: 500000)">
-<input id="loanRate" type="number" placeholder="Vatti % (eg: 9)">
-<input id="loanYears" type="number" placeholder="Evlo varusham (eg: 5)">
-<button onclick="calcEmi()">🧮 Kanakku Podu</button>
-<div id="emiResult"></div>
-</div>
-<div class="card"><h2>📰 Tamil News</h2><div id="news" class="news">Loading...</div></div>
-<div class="card">
-<h2>📢 Oor Arivippu</h2><div id="notices">Loading...</div>
-<input id="newNotice" placeholder="Pudhu arivippu ezhudhu...">
-<button onclick="addNotice()">➕ Podu</button>
-</div>
-<div class="card"><h2>🚌 Bus Timing</h2><div id="buses">Loading...</div></div>
-<div class="card"><h2>🌾 Market Rate (Quintal)</h2><div id="rates">Loading...</div><small>Source: Agmarknet / Govt of India via farmer.in</small></div>
-<div class="card">
-<h2>🛠️ Velai Aatkal</h2><div id="workers">Loading...</div>
-<input id="wName" placeholder="Peru (eg: Murugan)">
-<input id="wWork" placeholder="Velai (eg: Plumber)">
-<input id="wPhone" placeholder="Phone number">
-<button onclick="addWorker()">➕ Serthu</button>
-</div>
-<div class="card"><h2>🛒 Kadai Vilai</h2><div id="shop">Loading...</div><p><small>Vilai maatha item mela click pannu</small></p></div>
-<script>
-document.getElementById('today').innerText='Innaiku: '+new Date().toLocaleDateString('en-IN');
-let speakData={temp:'',weather:'',gold:'',rate:'',aqi:''};
-let newsTitles=[];
+<button class="voiceBtn" style="background:#c62828" onclick="stopSpeak()">⏹️ Niruthu</button>
 
-// Number -> Tamil vaarthai
-function tamilNum(n){
-n=Math.round(n);
-let ones=['','ஒன்று','இரண்டு','மூன்று','நான்கு','ஐந்து','ஆறு','ஏழு','எட்டு','ஒன்பது'];
-let tens=['','பத்து','இருபது','முப்பது','நாற்பது','ஐம்பது','அறுபது','எழுபது','எண்பது','தொண்ணூறு'];
-let tensJoin=['','பதின்','இருபத்தி','முப்பத்தி','நாற்பத்தி','ஐம்பத்தி','அறுபத்தி','எழுபத்தி','எண்பத்தி','தொண்ணூற்றி'];
-function under100(x){
-if(x<10)return ones[x];
-let t=Math.floor(x/10),o=x%10;
-return o==0?tens[t]:tensJoin[t]+ones[o];
+<div class="alert" id="rainAlert"></div>
+<div class="alert" id="powerAlert" style="background:#fff3e0;border-color:#ef6c00;color:#e65100"></div>
+
+<div class="card"><h2>🚨 Emergency Numbers</h2>
+<div class="row"><span>🚑 Ambulance</span><a class="call" href="tel:108">📞 108</a></div>
+<div class="row"><span>👮 Police</span><a class="call" href="tel:100">📞 100</a></div>
+<div class="row"><span>🔥 Fire</span><a class="call" href="tel:101">📞 101</a></div>
+<div class="row"><span>🆘 Ella Emergency</span><a class="call" href="tel:112">📞 112</a></div>
+<div class="row"><span>💡 EB Complaint</span><a class="call" href="tel:1912">📞 1912</a></div>
+<div class="row"><span>👩 Women Helpline</span><a class="call" href="tel:1091">📞 1091</a></div>
+</div>
+
+<div class="card"><h2>🌦️ Kalanivasal Weather</h2><div id="weather">Loading...</div></div>
+<div class="card"><h2>😷 Air Quality</h2><div id="aqi">Loading...</div></div>
+<div class="card"><h2>🛕 Nalla Neram / Calendar</h2><div id="calendar"></div>
+<small>Rahu / Yama / Kuligai neram mattum</small></div>
+
+<div class="card"><h2>⛽ Petrol / Diesel - Thanjavur</h2><div id="fuel">Loading...</div>
+<div class="adminOnly">
+<input id="petrolPrice" type="number" step="0.01" placeholder="Petrol rate">
+<input id="dieselPrice" type="number" step="0.01" placeholder="Diesel rate">
+<button onclick="saveFuel()">Rate Update Pannu</button>
+</div></div>
+
+<div class="card"><h2>🪙 Gold / Silver</h2><div id="gold">Loading...</div></div>
+<div class="card"><h2>💱 Dollar Rate</h2><div id="dollar">Loading...</div></div>
+
+<div class="card"><h2>🏥 Hospital / Doctor</h2><div id="hospitals">Loading...</div>
+<div class="adminOnly">
+<input id="hName" placeholder="Hospital peru">
+<input id="hTime" placeholder="Doctor time">
+<input id="hPhone" placeholder="Phone number">
+<button onclick="addHospital()">➕ Serthu</button>
+</div></div>
+
+<div class="card"><h2>💡 Current Cut Arivippu</h2><div id="powercuts">Loading...</div>
+<div class="adminOnly">
+<input id="powerText" placeholder="eg: Naalaiku 9-5 current illa">
+<button onclick="addPowercut()">➕ Podu</button>
+</div></div>
+
+<div class="card"><h2>🌾 Vivasaya Tips</h2><div id="agri"></div></div>
+
+<div class="card"><h2>🏛️ Govt Scheme</h2>
+<div class="row"><span>👩 Magalir Urimai Thogai</span><a target="_blank" href="https://kmut.tn.gov.in">Paaru →</a></div>
+<div class="row"><span>🌾 PM Kisan</span><a target="_blank" href="https://pmkisan.gov.in">Paaru →</a></div>
+<div class="row"><span>🪪 Ration Card</span><a target="_blank" href="https://www.tnpds.gov.in">Paaru →</a></div>
+<div class="row"><span>🏥 CM Insurance</span><a target="_blank" href="https://www.cmchistn.com">Paaru →</a></div>
+<div class="row"><span>🎓 Pudhumai Penn</span><a target="_blank" href="https://www.pudhumaipenn.tn.gov.in">Paaru →</a></div>
+</div>
+
+<div class="card"><h2>🧑‍🌾 100 Naal Velai</h2>
+<div class="row"><span>💰 Kooli / Velai details</span><a target="_blank" href="https://nrega.nic.in">Paaru →</a></div>
+<small>District: Thanjavur, Block: Sethubavachatram, Panchayat: Kalanivasal</small>
+</div>
+
+<div class="card"><h2>💰 EMI Calculator</h2>
+<input id="loanAmt" type="number" placeholder="Loan amount">
+<input id="loanRate" type="number" placeholder="Vatti %">
+<input id="loanYears" type="number" placeholder="Evlo varusham">
+<button onclick="calcEmi()">🧮 Kanakku Podu</button><div id="emiResult"></div></div>
+
+<div class="card"><h2>📰 Tamil News</h2><div id="news">Loading...</div></div>
+
+<div class="card"><h2>📢 Oor Arivippu</h2><div id="notices">Loading...</div>
+<div class="adminOnly"><input id="newNotice" placeholder="Pudhu arivippu...">
+<button onclick="addNotice()">➕ Podu</button></div></div>
+
+<div class="card"><h2>🚌 Bus Timing</h2><div id="buses">Loading...</div></div>
+<div class="card"><h2>🌾 Market Rate</h2><div id="rates">Loading...</div></div>
+
+<div class="card"><h2>🛠️ Velai Aatkal</h2><div id="workers">Loading...</div>
+<div class="adminOnly">
+<input id="wName" placeholder="Peru"><input id="wWork" placeholder="Velai">
+<input id="wPhone" placeholder="10 digit phone">
+<button onclick="addWorker()">➕ Serthu</button></div></div>
+
+<div class="card"><h2>🛒 Kadai Vilai</h2><div id="shop">Loading...</div>
+<small class="adminOnly">Vilai maatha item mela click pannu</small></div>
+
+<button class="voiceBtn" style="background:#37474f" id="adminBtn" onclick="adminLogin()">🔐 Admin</button>
+
+<script>
+const VILLAGE={lat:10.2454,lon:79.1870};
+let adminPin=sessionStorage.getItem('gbPin')||'';
+if(adminPin){document.body.classList.add('admin');}
+document.getElementById('today').innerText='Innaiku: '+new Date().toLocaleDateString('ta-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+let speakData={},newsTitles=[],shopData=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path,opts={}){
+ let r=await fetch(path,{...opts,headers:{'Content-Type':'application/json','X-Admin-Pin':adminPin}});
+ if(!r.ok)throw new Error(r.status);
+ return r.status===204?null:r.json();
 }
-function under1000(x){
-let h=Math.floor(x/100),r=x%100;
+async function adminLogin(){
+ if(adminPin){adminPin='';sessionStorage.removeItem('gbPin');document.body.classList.remove('admin');adminBtn.innerText='🔐 Admin';loadAll();return;}
+ let pin=prompt('Admin PIN podu');if(!pin)return;
+ try{await api('/api/admin/verify',{method:'POST',body:JSON.stringify({pin})});
+ adminPin=pin;sessionStorage.setItem('gbPin',pin);document.body.classList.add('admin');
+ adminBtn.innerText='🔓 Admin Logout';loadAll();}
+ catch(e){alert('PIN thappu');}
+}
+if(adminPin)adminBtn.innerText='🔓 Admin Logout';
+
+function tamilNum(n){n=Math.round(n);
+let o=['','ஒன்று','இரண்டு','மூன்று','நான்கு','ஐந்து','ஆறு','ஏழு','எட்டு','ஒன்பது'];
+let t=['','பத்து','இருபது','முப்பது','நாற்பது','ஐம்பது','அறுபது','எழுபது','எண்பது','தொண்ணூறு'];
+let tj=['','பதின்','இருபத்தி','முப்பத்தி','நாற்பத்தி','ஐம்பத்தி','அறுபத்தி','எழுபத்தி','எண்பத்தி','தொண்ணூற்றி'];
+let u100=x=>x<10?o[x]:(x%10==0?t[x/10|0]:tj[x/10|0]+o[x%10]);
+let u1000=x=>{let h=x/100|0,r=x%100;
 let hw=['','நூறு','இருநூறு','முந்நூறு','நானூறு','ஐந்நூறு','அறுநூறு','எழுநூறு','எண்ணூறு','தொள்ளாயிரம்'];
 let hj=['','நூற்றி','இருநூற்றி','முந்நூற்றி','நானூற்றி','ஐந்நூற்றி','அறுநூற்றி','எழுநூற்றி','எண்ணூற்றி','தொள்ளாயிரத்தி'];
-if(h==0)return under100(r);
-return r==0?hw[h]:hj[h]+' '+under100(r);
-}
-if(n==0)return'பூஜ்ஜியம்';
-let parts=[];
-let lakh=Math.floor(n/100000);n%=100000;
-let thou=Math.floor(n/1000);n%=1000;
-if(lakh)parts.push((lakh==1?'ஒரு':under100(lakh))+' லட்சம்');
-if(thou)parts.push((thou==1?'ஆயிரம்':under100(thou).replace(/ு$/,'ு')+' ஆயிரம்'));
-if(n)parts.push(under1000(n));
-return parts.join(' ');
-}
-function bestTamilVoice(){
-let voices=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('ta'));
-if(!voices.length)return null;
-return voices.find(v=>/valluvar|ravi|male/i.test(v.name))
-||voices.find(v=>/google/i.test(v.name))
-||voices[0];
-}
-function speakLine(text){
-let u=new SpeechSynthesisUtterance(text);
-u.lang='ta-IN';u.rate=0.85;u.pitch=0.9;
-let v=bestTamilVoice();
-if(v)u.voice=v;
-speechSynthesis.speak(u);
-}
-function speakTamil(){
-speechSynthesis.cancel();
-speakLine('வணக்கம். இன்றைய விவரங்கள்.');
-if(speakData.temp)speakLine('இப்போது வெப்பநிலை '+tamilNum(speakData.temp)+' டிகிரி. '+speakData.weather+'.');
-if(speakData.aqi)speakLine('காற்றின் தரம் '+tamilNum(speakData.aqi.num)+'. '+speakData.aqi.label+'.');
-if(speakData.gold)speakLine('ஒரு கிராம் தங்கம் '+tamilNum(speakData.gold)+' ரூபாய்.');
-if(speakData.rate){
-speakLine('இன்றைய சந்தை விலை.');
-speakData.rate.forEach(r=>speakLine(r.name+' குவிண்டால் '+tamilNum(r.price)+' ரூபாய்.'));
-}
-}
-function speakNews(){
-speechSynthesis.cancel();
-if(!newsTitles.length){speakLine('செய்தி இன்னும் வரவில்லை. கொஞ்சம் காத்திருங்கள்.');return;}
-speakLine('இன்றைய முக்கிய செய்திகள்.');
-let nums=['முதல் செய்தி','இரண்டாவது செய்தி','மூன்றாவது செய்தி','நான்காவது செய்தி','ஐந்தாவது செய்தி'];
-newsTitles.forEach((t,i)=>{
-let clean=t.replace(/[0-9]+/g,m=>tamilNum(parseInt(m))+' ')
-.replace(/[|:\-–—"'“”‘’()\[\]]/g,' ')
-.replace(/\s+/g,' ').trim();
-speakLine(nums[i]+'. '+clean+'.');
-});
-}
-speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
-speechSynthesis.getVoices();
+return h==0?u100(r):(r==0?hw[h]:hj[h]+' '+u100(r));};
+if(!n)return'பூஜ்ஜியம்';let p=[],l=n/100000|0;n%=100000;let th=n/1000|0;n%=1000;
+if(l)p.push((l==1?'ஒரு':u100(l))+' லட்சம்');
+if(th)p.push(th==1?'ஆயிரம்':u100(th)+' ஆயிரம்');
+if(n)p.push(u1000(n));return p.join(' ');}
 
-function weatherText(code){
-if(code==0)return['☀️ Veyil','வெயில் அடிக்கிறது'];
-if(code<=3)return['⛅ Megam','மேகமூட்டமாக இருக்கிறது'];
-if(code<=48)return['🌫️ Pani','பனி மூட்டமாக இருக்கிறது'];
-if(code<=67)return['🌧️ Mazhai','மழை பெய்கிறது'];
-if(code<=77)return['❄️ Kulir','குளிராக இருக்கிறது'];
-if(code<=82)return['🌦️ Siral Mazhai','சிறு மழை பெய்கிறது'];
-return['⛈️ Idi Mazhai','இடியுடன் மழை பெய்கிறது'];
+let tamilVoices=[];
+function loadVoices(){
+ tamilVoices=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('ta'));
+ tamilVoices.sort((a,b)=>{let s=v=>/pallavi/i.test(v.name)?3:/google/i.test(v.name)?2:0;return s(b)-s(a);});
+ voiceSelect.innerHTML=tamilVoices.length?tamilVoices.map((v,i)=>'<option value="'+i+'">'+esc(v.name)+'</option>').join(''):'<option>Tamil voice illa</option>';
+ let i=tamilVoices.findIndex(v=>v.name===localStorage.getItem('gbVoice'));voiceSelect.value=i>=0?i:0;
 }
-async function loadWeather(lat,lon){
-try{
-let url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=4';
-let d=await(await fetch(url)).json();
-let c=d.current;
-speakData.temp=Math.round(c.temperature_2m);
-speakData.weather=weatherText(c.weather_code)[1];
-let days=['Naalaiku','Marunaal','Adutha Naal'];
-let html='<div class="big">'+weatherText(c.weather_code)[0]+' '+Math.round(c.temperature_2m)+'°C</div>'
-+'<div class="row"><span>💧 Eeram</span><b>'+c.relative_humidity_2m+'%</b></div>'
-+'<div class="row"><span>💨 Kaathu</span><b>'+Math.round(c.wind_speed_10m)+' km/h</b></div>';
-for(let i=1;i<4;i++){
-html+='<div class="row"><span>'+days[i-1]+' '+weatherText(d.daily.weather_code[i])[0]+'</span><b>'+Math.round(d.daily.temperature_2m_min[i])+'° - '+Math.round(d.daily.temperature_2m_max[i])+'°C, 🌧️ '+d.daily.precipitation_probability_max[i]+'%</b></div>';
+function saveVoice(){let v=tamilVoices[voiceSelect.value];if(v)localStorage.setItem('gbVoice',v.name);testVoice();}
+function speakLine(text){let u=new SpeechSynthesisUtterance(text);u.lang='ta-IN';u.rate=.88;
+ let v=tamilVoices[voiceSelect.value];if(v)u.voice=v;speechSynthesis.speak(u);}
+function testVoice(){speechSynthesis.cancel();speakLine('வணக்கம். களனிவாசல் கிராமம் பட்டி செய்திகளைக் கேளுங்கள்.');}
+function stopSpeak(){speechSynthesis.cancel();pauseBtn.innerText='⏸️ Pause';}
+function togglePause(){if(speechSynthesis.paused){speechSynthesis.resume();pauseBtn.innerText='⏸️ Pause';}
+ else if(speechSynthesis.speaking){speechSynthesis.pause();pauseBtn.innerText='▶️ Continue';}}
+speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
+
+function speakTamil(){speechSynthesis.cancel();speakLine('வணக்கம். களனிவாசல் இன்றைய விவரங்கள்.');
+ if(speakData.temp)speakLine('வெப்பநிலை '+tamilNum(speakData.temp)+' டிகிரி. '+speakData.weather+'.');
+ if(speakData.power)speakLine('மின்சார அறிவிப்பு. '+speakData.power);
+ if(speakData.gold)speakLine('ஒரு கிராம் தங்கம் '+tamilNum(speakData.gold)+' ரூபாய்.');
+ if(speakData.petrol)speakLine('பெட்ரோல் லிட்டர் '+tamilNum(speakData.petrol)+' ரூபாய்.');}
+function speakNews(){speechSynthesis.cancel();
+ if(!newsTitles.length){speakLine('செய்தி இன்னும் வரவில்லை.');return;}
+ speakLine('இன்றைய முக்கிய செய்திகள்.');
+ let nums=['முதல் செய்தி','இரண்டாவது செய்தி','மூன்றாவது செய்தி','நான்காவது செய்தி','ஐந்தாவது செய்தி'];
+ newsTitles.forEach((t,i)=>speakLine(nums[i]+'. '+t.replace(/[0-9]+/g,m=>tamilNum(+m)+' ')+'.'));
+ speakLine('செய்திகள் முடிந்தது. நன்றி.');}
+
+(function(){
+ let rahu=['4:30-6:00 PM','7:30-9:00 AM','3:00-4:30 PM','12:00-1:30 PM','1:30-3:00 PM','10:30-12:00','9:00-10:30 AM'];
+ let yama=['12:00-1:30 PM','10:30-12:00','9:00-10:30 AM','7:30-9:00 AM','6:00-7:30 AM','3:00-4:30 PM','1:30-3:00 PM'];
+ let guli=['3:00-4:30 PM','1:30-3:00 PM','12:00-1:30 PM','10:30-12:00','9:00-10:30 AM','7:30-9:00 AM','6:00-7:30 AM'];
+ let d=new Date().getDay();
+ calendar.innerHTML='<div class="row"><span>🔴 Rahu Kalam</span><b>'+rahu[d]+'</b></div>'
+ +'<div class="row"><span>🟠 Yama Gandam</span><b>'+yama[d]+'</b></div>'
+ +'<div class="row"><span>🟡 Kuligai</span><b>'+guli[d]+'</b></div>';
+})();
+
+(function(){
+ let m=new Date().getMonth()+1,tip;
+ if(m>=6&&m<=9)tip='Kuruvai season: nel nadavu, uram alavu paathu podunga.';
+ else if(m>=10||m==1)tip='Samba season: poochi iruka nu ilaiya paathute irunga, mazhai la uram podathinga.';
+ else tip='Kodai season: thanni kammi, soru neer paasanam nalladhu.';
+ agri.innerHTML='<p>'+tip+'</p><div class="row"><span>📞 Vivasaya doubt</span><a href="tel:18001801551">1800-180-1551</a></div>';
+})();
+
+function weatherText(c){return c==0?['☀️ Veyil','வெயில் அடிக்கிறது']:c<=3?['⛅ Megam','மேகமூட்டமாக இருக்கிறது']:
+ c<=67?['🌧️ Mazhai','மழை பெய்கிறது']:c<=82?['🌦️ Siral Mazhai','சிறு மழை']:['⛈️ Idi Mazhai','இடியுடன் மழை'];}
+async function loadWeather(){
+ try{let d=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+VILLAGE.lat+'&longitude='+VILLAGE.lon+'&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=4')).json();
+ let c=d.current;speakData.temp=Math.round(c.temperature_2m);speakData.weather=weatherText(c.weather_code)[1];
+ let days=['Naalaiku','Marunaal','Adutha Naal'];
+ weather.innerHTML='<div class="big">'+weatherText(c.weather_code)[0]+' '+Math.round(c.temperature_2m)+'°C</div>'
+ +'<div class="row"><span>💧 Eeram</span><b>'+c.relative_humidity_2m+'%</b></div>'
+ +'<div class="row"><span>💨 Kaathu</span><b>'+Math.round(c.wind_speed_10m)+' km/h</b></div>'
+ +[1,2,3].map(i=>'<div class="row"><span>'+days[i-1]+' '+weatherText(d.daily.weather_code[i])[0]+'</span><b>'+Math.round(d.daily.temperature_2m_min[i])+'°-'+Math.round(d.daily.temperature_2m_max[i])+'°C 🌧️'+d.daily.precipitation_probability_max[i]+'%</b></div>').join('');
+ let h=new Date().getHours(),p=0,rain=0;
+ for(let i=h;i<h+24&&i<d.hourly.precipitation.length;i++){p=Math.max(p,d.hourly.precipitation_probability[i]||0);rain+=d.hourly.precipitation[i]||0;}
+ if(p>=70||rain>=20){rainAlert.style.display='block';rainAlert.innerText='🌧️ MAZHAI ALERT: chance '+p+'%, '+rain.toFixed(1)+'mm varalam!';}
+ }catch(e){weather.innerText='Weather load aagala';}
+ try{let d=await(await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+VILLAGE.lat+'&longitude='+VILLAGE.lon+'&current=us_aqi,pm2_5,pm10')).json();
+ aqi.innerHTML='<div class="big">AQI '+Math.round(d.current.us_aqi)+'</div>'
+ +'<div class="row"><span>PM2.5</span><b>'+Math.round(d.current.pm2_5)+'</b></div>'
+ +'<div class="row"><span>PM10</span><b>'+Math.round(d.current.pm10)+'</b></div>';
+ }catch(e){aqi.innerText='AQI load aagala';}
 }
-document.getElementById('weather').innerHTML=html;
-let nowHour=new Date().getHours(),maxProb=0,totalRain=0;
-for(let i=nowHour;i<nowHour+24&&i<d.hourly.precipitation.length;i++){
-maxProb=Math.max(maxProb,d.hourly.precipitation_probability[i]||0);
-totalRain+=d.hourly.precipitation[i]||0;
+async function loadGold(){
+ try{let fx=await(await fetch('https://open.er-api.com/v6/latest/USD')).json(),inr=fx.rates.INR;
+ dollar.innerHTML='<div class="row"><span>🇺🇸 Dollar</span><b>Rs.'+inr.toFixed(2)+'</b></div>'
+ +'<div class="row"><span>🇦🇪 Dirham</span><b>Rs.'+(inr/fx.rates.AED).toFixed(2)+'</b></div>';
+ let g=await(await fetch('https://api.gold-api.com/price/XAU')).json();
+ let s=await(await fetch('https://api.gold-api.com/price/XAG')).json();
+ let g22=g.price/31.1035*inr*.916;speakData.gold=Math.round(g22);
+ gold.innerHTML='<div class="row"><span>🪙 22K 1g</span><b>Rs.'+Math.round(g22).toLocaleString('en-IN')+'</b></div>'
+ +'<div class="row"><span>🪙 22K 1 pavan</span><b>Rs.'+Math.round(g22*8).toLocaleString('en-IN')+'</b></div>'
+ +'<div class="row"><span>🥈 Velli 1g</span><b>Rs.'+Math.round(s.price/31.1035*inr).toLocaleString('en-IN')+'</b></div>';
+ }catch(e){gold.innerText='Rate load aagala';dollar.innerText='Rate load aagala';}
 }
-if(maxProb>=70||totalRain>=20){
-let box=document.getElementById('rainAlert');
-box.style.display='block';
-box.innerText='🌧️ MAZHAI ALERT: Adutha 24 hours la mazhai chance '+maxProb+'%, motham '+totalRain.toFixed(1)+'mm varalam!';
-}
-}catch(e){document.getElementById('weather').innerText='Weather load aagala';}
-loadAqi(lat,lon);
-}
-async function loadAqi(lat,lon){
-try{
-let url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+lat+'&longitude='+lon+'&current=us_aqi,pm2_5,pm10&timezone=Asia%2FKolkata';
-let d=await(await fetch(url)).json();
-let aqi=Math.round(d.current.us_aqi),label,emoji,taLabel;
-if(aqi<=50){label='Nalla kaathu';emoji='🟢';taLabel='காற்று நன்றாக இருக்கிறது';}
-else if(aqi<=100){label='Parava illa';emoji='🟡';taLabel='காற்று பரவாயில்லை';}
-else if(aqi<=150){label='Konjam mosam';emoji='🟠';taLabel='காற்று கொஞ்சம் மோசமாக இருக்கிறது';}
-else if(aqi<=200){label='Mosam, mask podunga';emoji='🔴';taLabel='காற்று மோசமாக இருக்கிறது, முகக்கவசம் போடுங்கள்';}
-else{label='Romba mosam';emoji='🟣';taLabel='காற்று மிகவும் மோசமாக இருக்கிறது';}
-speakData.aqi={num:aqi,label:taLabel};
-document.getElementById('aqi').innerHTML='<div class="big">'+emoji+' AQI '+aqi+'</div>'
-+'<div class="row"><span>Nilamai</span><b>'+label+'</b></div>'
-+'<div class="row"><span>PM2.5 (chinna thosi)</span><b>'+Math.round(d.current.pm2_5)+'</b></div>'
-+'<div class="row"><span>PM10 (thosi)</span><b>'+Math.round(d.current.pm10)+'</b></div>';
-}catch(e){document.getElementById('aqi').innerText='AQI load aagala';}
-}
-if(navigator.geolocation){
-navigator.geolocation.getCurrentPosition(p=>loadWeather(p.coords.latitude,p.coords.longitude),()=>loadWeather(13.0827,80.2707));
-}else{loadWeather(13.0827,80.2707);}
-async function loadGoldDollar(){
-try{
-let fx=await(await fetch('https://open.er-api.com/v6/latest/USD')).json();
-let inr=fx.rates.INR;
-document.getElementById('dollar').innerHTML=
-'<div class="row"><span>🇺🇸 1 Dollar</span><b>Rs.'+inr.toFixed(2)+'</b></div>'
-+'<div class="row"><span>🇦🇪 1 Dirham (AED)</span><b>Rs.'+(inr/fx.rates.AED).toFixed(2)+'</b></div>'
-+'<div class="row"><span>🇸🇬 1 Singapore Dollar</span><b>Rs.'+(inr/fx.rates.SGD).toFixed(2)+'</b></div>';
-let g=await(await fetch('https://api.gold-api.com/price/XAU')).json();
-let s=await(await fetch('https://api.gold-api.com/price/XAG')).json();
-let gold24=g.price/31.1035*inr,gold22=gold24*0.916,silver=s.price/31.1035*inr;
-speakData.gold=Math.round(gold22);
-document.getElementById('gold').innerHTML=
-'<div class="row"><span>🪙 Thangam 22K (1 gram)</span><b>Rs.'+Math.round(gold22).toLocaleString('en-IN')+'</b></div>'
-+'<div class="row"><span>🪙 Thangam 22K (1 pavan / 8g)</span><b>Rs.'+Math.round(gold22*8).toLocaleString('en-IN')+'</b></div>'
-+'<div class="row"><span>✨ Thangam 24K (1 gram)</span><b>Rs.'+Math.round(gold24).toLocaleString('en-IN')+'</b></div>'
-+'<div class="row"><span>🥈 Velli (1 gram)</span><b>Rs.'+Math.round(silver).toLocaleString('en-IN')+'</b></div>'
-+'<small>International kanakku, kadai rate konjam maarum</small>';
-}catch(e){
-document.getElementById('gold').innerText='Rate load aagala';
-document.getElementById('dollar').innerText='Rate load aagala';
-}
-}
-loadGoldDollar();
-function calcEmi(){
-let P=parseFloat(loanAmt.value);
-let r=parseFloat(loanRate.value)/12/100;
-let n=parseFloat(loanYears.value)*12;
-if(!P||!r||!n){alert('Ellame fill pannu di');return;}
-let emi=P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
-let total=emi*n;
-document.getElementById('emiResult').innerHTML=
-'<div class="row"><span>📅 Maasam EMI</span><b>Rs.'+Math.round(emi).toLocaleString('en-IN')+'</b></div>'
-+'<div class="row"><span>💸 Motha vatti</span><b>Rs.'+Math.round(total-P).toLocaleString('en-IN')+'</b></div>'
-+'<div class="row"><span>🧾 Motham katturadhu</span><b>Rs.'+Math.round(total).toLocaleString('en-IN')+'</b></div>';
-}
+function calcEmi(){let P=+loanAmt.value,rate=+loanRate.value,y=+loanYears.value;
+ if(!P||isNaN(rate)||rate<0||!y){alert('Ellame fill pannu');return;}
+ let r=rate/1200,n=y*12,emi=r==0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+ emiResult.innerHTML='<div class="row"><span>📅 EMI</span><b>Rs.'+Math.round(emi).toLocaleString('en-IN')+'</b></div>'
+ +'<div class="row"><span>💸 Vatti</span><b>Rs.'+Math.round(emi*n-P).toLocaleString('en-IN')+'</b></div>';}
 async function loadNews(){
-let rss='https://feeds.bbci.co.uk/tamil/rss.xml';
-try{
-let url='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss);
-let d=await(await fetch(url)).json();
-if(d.status!=='ok'||!d.items.length)throw new Error('fail');
-newsTitles=d.items.slice(0,5).map(x=>x.title);
-document.getElementById('news').innerHTML=d.items.slice(0,5).map(x=>`<div class="row"><a href="${x.link}" target="_blank">📰 ${x.title}</a></div>`).join('');
-}catch(e){
-try{
-let proxy='https://corsproxy.io/?url='+encodeURIComponent(rss);
-let text=await(await fetch(proxy)).text();
-let xml=new DOMParser().parseFromString(text,'text/xml');
-let items=xml.querySelectorAll('item');
-if(!items.length)throw new Error('fail');
-newsTitles=[];let html='';
-for(let i=0;i<Math.min(5,items.length);i++){
-newsTitles.push(items[i].querySelector('title').textContent);
-html+='<div class="row"><a target="_blank" href="'+items[i].querySelector('link').textContent+'">📰 '+items[i].querySelector('title').textContent+'</a></div>';
+ try{let d=await(await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://feeds.bbci.co.uk/tamil/rss.xml'))).json();
+ if(d.status!=='ok')throw 0;newsTitles=d.items.slice(0,5).map(x=>x.title);
+ news.innerHTML=d.items.slice(0,5).map(x=>'<div class="row"><a target="_blank" href="'+esc(x.link)+'">📰 '+esc(x.title)+'</a></div>').join('');
+ }catch(e){news.innerHTML='<a target="_blank" href="https://www.bbc.com/tamil">📰 BBC Tamil Paaru</a>';}
 }
-document.getElementById('news').innerHTML=html;
-}catch(e2){
-document.getElementById('news').innerHTML='<a target="_blank" href="https://www.bbc.com/tamil">📰 BBC Tamil News Paaru</a>';
+
+const section=async(id,fn)=>{try{await fn();}catch(e){document.getElementById(id).innerText='Ippo load aagala';}};
+function loadAll(){
+ section('notices',async()=>{let n=await api('/api/notices');
+  notices.innerHTML=n.length?n.map(x=>'<div class="row"><span>'+esc(x.text)+'</span><button class="del adminOnly" onclick="delNotice('+x.id+')">✕</button></div>').join(''):'Arivippu illa';});
+ section('buses',async()=>{let b=await api('/api/buses');
+  buses.innerHTML=b.map(t=>'<div class="row"><span>🚌 '+esc(t)+'</span></div>').join('');});
+ section('rates',async()=>{let r=await api('/api/rates');
+  rates.innerHTML=r.map(x=>'<div class="row"><span>'+esc(x.name)+'</span><b>'+esc(x.price)+'</b></div>').join('');});
+ section('workers',async()=>{let w=await api('/api/workers');
+  workers.innerHTML=w.map(x=>'<div class="row"><span>'+esc(x.name)+'<br><small>'+esc(x.work)+'</small></span><a href="tel:'+esc(x.phone)+'">📞 '+esc(x.phone)+'</a></div>').join('');});
+ section('shop',async()=>{shopData=await api('/api/shop');
+  shop.innerHTML=shopData.map((x,i)=>'<div class="row" onclick="editPrice('+i+')"><span>'+esc(x.name)+'<br><small>'+esc(x.updatedDate||'')+'</small></span><b>Rs.'+esc(x.price)+'</b></div>').join('');});
+ section('hospitals',async()=>{let h=await api('/api/hospitals');
+  hospitals.innerHTML=h.map(x=>'<div class="row"><span>'+esc(x.name)+'<br><small>'+esc(x.time||'')+'</small></span>'+(x.phone?'<a href="tel:'+esc(x.phone)+'">📞 '+esc(x.phone)+'</a>':'')+'</div>').join('');});
+ section('powercuts',async()=>{let p=await api('/api/powercuts');
+  powercuts.innerHTML=p.length?p.map(x=>'<div class="row"><span>💡 '+esc(x.text)+'</span><button class="del adminOnly" onclick="delPowercut('+x.id+')">✕</button></div>').join(''):'Current cut arivippu illa';
+  if(p.length){powerAlert.style.display='block';powerAlert.innerText='💡 '+p[0].text;speakData.power=p[0].text;}});
+ section('fuel',async()=>{let f=await api('/api/fuel');speakData.petrol=f.petrol;
+  fuel.innerHTML='<div class="row"><span>⛽ Petrol</span><b>Rs.'+f.petrol+'/L</b></div>'
+  +'<div class="row"><span>🛢️ Diesel</span><b>Rs.'+f.diesel+'/L</b></div>';});
 }
-}
-}
-loadNews();
-let tamilNames={'Onion':'வெங்காயம்','Onion Seed':'வெங்காய விதை','Tomato':'தக்காளி','Potato':'உருளைக்கிழங்கு','Coconut':'தேங்காய்','Groundnut':'நிலக்கடலை','Banana':'வாழைப்பழம்','Turmeric':'மஞ்சள்','Chilli':'மிளகாய்','Rice (Paddy)':'அரிசி','Sugarcane':'கரும்பு','Maize':'மக்காச்சோளம்','Cotton':'பருத்தி','Brinjal':'கத்திரிக்காய்','Cabbage':'முட்டைக்கோஸ்','Cauliflower':'காலிஃபிளவர்','Drumstick':'முருங்கைக்காய்','Lemon':'எலுமிச்சை','Mango':'மாம்பழம்','Papaya':'பப்பாளி'};
-async function load(){
-let n=await(await fetch('/api/notices')).json();
-document.getElementById('notices').innerHTML=n.map(x=>`<div class="row"><span>${x.text}</span><button class="del" onclick="delNotice(${x.id})">✕</button></div>`).join('');
-let b=await(await fetch('/api/buses')).json();
-document.getElementById('buses').innerHTML=b.map(t=>`<div class="row"><span>🚌 ${t}</span></div>`).join('');
-let r=await(await fetch('/api/rates')).json();
-document.getElementById('rates').innerHTML=r.map(x=>`<div class="row"><span>${x.name}</span><b>${x.price}</b></div>`).join('');
-speakData.rate=r.slice(0,3).map(x=>({name:tamilNames[x.name]||x.name,price:parseInt(x.price.replace(/[^0-9]/g,''))||0}));
-let w=await(await fetch('/api/workers')).json();
-document.getElementById('workers').innerHTML=w.map(x=>`<div class="row"><span>${x.name}<br><small>${x.work}</small></span><a href="tel:${x.phone}">📞 ${x.phone}</a></div>`).join('');
-let s=await(await fetch('/api/shop')).json();
-document.getElementById('shop').innerHTML=s.map(x=>`<div class="row" onclick="editPrice(${x.id},'${x.name}')"><span>${x.name}<br><small>Updated: ${x.updatedDate||'innaiku'}</small></span><b>Rs.${x.price}</b></div>`).join('');
-}
-async function addNotice(){
-let text=document.getElementById('newNotice').value;
-if(!text)return;
-await fetch('/api/notices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
-document.getElementById('newNotice').value='';load();
-}
-async function delNotice(id){await fetch('/api/notices/'+id,{method:'DELETE'});load();}
-async function addWorker(){
-let body={name:wName.value,work:wWork.value,phone:wPhone.value};
-await fetch('/api/workers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-wName.value=wWork.value=wPhone.value='';load();
-}
-async function editPrice(id,name){
-let price=prompt(name+' pudhu vilai?');
-if(!price)return;
-await fetch('/api/shop/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({price:parseInt(price)})});
-load();
-}
-load();
+const validPhone=p=>/^[6-9]\d{9}$/.test(p.replace(/\s/g,''));
+async function addNotice(){if(!newNotice.value.trim())return;
+ await api('/api/notices',{method:'POST',body:JSON.stringify({text:newNotice.value.trim()})});newNotice.value='';loadAll();}
+async function delNotice(id){await api('/api/notices/'+id,{method:'DELETE'});loadAll();}
+async function addPowercut(){if(!powerText.value.trim())return;
+ await api('/api/powercuts',{method:'POST',body:JSON.stringify({text:powerText.value.trim()})});powerText.value='';loadAll();}
+async function delPowercut(id){await api('/api/powercuts/'+id,{method:'DELETE'});loadAll();}
+async function addHospital(){if(hPhone.value&&!validPhone(hPhone.value)){alert('Phone thappu');return;}
+ await api('/api/hospitals',{method:'POST',body:JSON.stringify({name:hName.value,time:hTime.value,phone:hPhone.value})});
+ hName.value=hTime.value=hPhone.value='';loadAll();}
+async function saveFuel(){await api('/api/fuel',{method:'PUT',body:JSON.stringify({petrol:+petrolPrice.value,diesel:+dieselPrice.value})});loadAll();}
+async function addWorker(){if(!validPhone(wPhone.value)){alert('10 digit phone podu');return;}
+ await api('/api/workers',{method:'POST',body:JSON.stringify({name:wName.value,work:wWork.value,phone:wPhone.value})});
+ wName.value=wWork.value=wPhone.value='';loadAll();}
+async function editPrice(i){if(!adminPin)return;let x=shopData[i];
+ let price=prompt(x.name+' pudhu vilai?');if(!price||isNaN(price))return;
+ await api('/api/shop/'+x.id,{method:'PUT',body:JSON.stringify({price:+price})});loadAll();}
+
+loadWeather();loadGold();loadNews();loadAll();
 </script>
 </body>
 </html>
